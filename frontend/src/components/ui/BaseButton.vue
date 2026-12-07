@@ -40,6 +40,7 @@ const emit = defineEmits(['click']);
   <button
     :type="type"
     :disabled="disabled || isLoading"
+    :aria-busy="isLoading"
     :class="[
       'base-button',
       `base-button--${variant}`,
@@ -54,8 +55,9 @@ const emit = defineEmits(['click']);
     <span v-if="icon && iconPosition === 'left'" class="base-button__icon">
       <span class="material-icons">{{ icon }}</span>
     </span>
+    <span v-if="isLoading" class="base-button__spinner" aria-hidden="true" />
     <span class="base-button__text">
-      {{ isLoading ? 'Processing...' : $slots.default?.()[0]?.children }}
+      <slot />
     </span>
     <span v-if="icon && iconPosition === 'right'" class="base-button__icon">
       <span class="material-icons">{{ icon }}</span>
@@ -77,22 +79,26 @@ const emit = defineEmits(['click']);
   transition: all var(--transition-fast);
   white-space: nowrap;
   text-decoration: none;
+  min-height: 45px;
 }
 
 /* ==================== SIZES ==================== */
 .base-button--sm {
   padding: 0.4rem 0.8rem;
   font-size: 0.85rem;
+  min-height: 45px;
 }
 
 .base-button--md {
   padding: 0.6rem 1.2rem;
   font-size: 0.95rem;
+  min-height: 45px;
 }
 
 .base-button--lg {
   padding: 0.8rem 1.6rem;
   font-size: 1.05rem;
+  min-height: 45px;
 }
 
 /* ==================== VARIANTS ==================== */
@@ -166,8 +172,24 @@ const emit = defineEmits(['click']);
 }
 
 .base-button--loading {
-  opacity: 0.7;
+  opacity: 0.78;
   cursor: wait;
+  pointer-events: none;
+}
+
+.base-button__spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: base-button-spin 0.7s linear infinite;
+}
+
+@keyframes base-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ==================== ICON ==================== */

@@ -4,6 +4,7 @@ import AppSelect from './components/ui/AppSelect.vue';
 import App from './App.vue';
 import router from './router';
 import './styles.css';
+import './styles/btn-design-rules.css';
 // Opt-in "Glass" display style; every rule is scoped to <html data-display="glass">.
 import './styles/forms.css';
 import './styles/glass.css';

@@ -42,8 +42,8 @@ const Button: React.FC<ButtonProps> = ({
 
     // Size
     const sizeStyles: Record<string, ViewStyle> = {
-      small: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 36 },
-      medium: { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, minHeight: 44 },
+      small: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: 45 },
+      medium: { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, minHeight: 45 },
       large: { paddingVertical: spacing.lg, paddingHorizontal: spacing.xl, minHeight: 52 },
     };
 
@@ -99,16 +99,17 @@ const Button: React.FC<ButtonProps> = ({
       style={[getButtonStyle(), style]}
       onPress={onPress}
       disabled={isDisabled}
-      activeOpacity={0.7}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
     >
       {loading ? (
         <ActivityIndicator
           size="small"
           color={variant === 'primary' ? '#FFFFFF' : BRAND_COLORS.primary}
         />
-      ) : (
-        <Text style={getTextStyle()}>{title}</Text>
-      )}
+      ) : null}
+      <Text style={[getTextStyle(), loading ? { marginLeft: 8 } : null]}>{title}</Text>
     </TouchableOpacity>
   );
 };
