@@ -1,0 +1,12 @@
+/**
+ * Shared status tokens. Marketplace brand stays soil/canopy (see styles.css).
+ */
+:root {
+  --brand-primary: var(--color-canopy, #1a3c34);
+  --brand-primary-hover: var(--color-canopy-mid, #2d5a4e);
+  --brand-on-primary: #fafdfb;
+  --color-success: #1a4d2e;
+  --color-error: #8b2c1f;
+  --color-warning: #8c6239;
+  --color-info: #154a7a;
+}

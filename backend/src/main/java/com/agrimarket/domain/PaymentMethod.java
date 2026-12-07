@@ -13,7 +13,7 @@ public enum PaymentMethod {
     CASH,
     /** Manual bank transfer to the provider. */
     EFT,
-    /** Online card / instant EFT via Peach Payments Hosted Checkout (platform merchant account). */
+    /** Online card / instant EFT via Paystack (platform merchant account). */
     PEACH,
     /** Legacy combined Cash/manual-EFT setting. */
     BOTH;
@@ -80,7 +80,7 @@ public enum PaymentMethod {
         return switch (this) {
             case CASH -> "Cash";
             case EFT -> "Manual EFT";
-            case PEACH -> "Pay online (Peach)";
+            case PEACH -> "Pay online (Paystack)";
             case BOTH -> "Legacy Cash + manual EFT";
         };
     }

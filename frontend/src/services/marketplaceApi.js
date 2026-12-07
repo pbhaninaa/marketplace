@@ -79,7 +79,7 @@ export const publicCatalogApi = {
   },
 };
 
-/** Online "Card / Instant EFT" payments, whichever gateway (PayFast or Peach) serves them. */
+/** Online "Card / Instant EFT" payments (Paystack). */
 export const publicPaymentsApi = {
   /** `{ available, gateway }`: whether the online option can be offered right now. */
   onlineStatus() {

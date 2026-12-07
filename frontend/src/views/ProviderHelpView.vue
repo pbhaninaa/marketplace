@@ -88,7 +88,7 @@ async function load() {
           <strong>Subscription required</strong>
           <p class="muted small">
             Your provider tools are locked until a subscription is active.
-            Go to <router-link to="/provider/subscription">Subscription</router-link> to select a plan and pay online with Peach.
+            Go to <router-link to="/provider/subscription">Subscription</router-link> to select a plan and pay online with Paystack.
           </p>
         </div>
 
@@ -134,7 +134,7 @@ async function load() {
             <summary>How do I activate or upgrade my plan?</summary>
             <p class="muted small">
               Open <router-link to="/provider/subscription">Subscription</router-link>, choose a plan, then pay online
-              with Peach (card or instant EFT). Your plan activates automatically once payment succeeds.
+              with Paystack (card or instant EFT). Your plan activates automatically once payment succeeds.
             </p>
           </details>
           <details>

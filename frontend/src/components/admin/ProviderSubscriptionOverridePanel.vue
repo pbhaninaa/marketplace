@@ -119,7 +119,7 @@ function setSubscription() {
   if (fieldErrors.value.activeUntil || !reasonOk || !plan.value) return;
   const until = activeUntil.value ? activeUntil.value : '30 days from now';
   run(
-    `Set ${sub.value.providerName} to ${planLabel(plan.value)} until ${until} without a Peach payment? Their current plan is replaced and they are notified.`,
+    `Set ${sub.value.providerName} to ${planLabel(plan.value)} until ${until} without a Paystack payment? Their current plan is replaced and they are notified.`,
     'Set subscription',
     () =>
       adminProviderSubscriptionApi.setSubscription(props.providerId, {

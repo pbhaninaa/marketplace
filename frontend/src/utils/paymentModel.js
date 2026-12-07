@@ -3,7 +3,7 @@ export const PEACH_PAYMENT_METHODS = Object.freeze([
   { value: 'EFT', label: 'Instant EFT' },
 ]);
 
-/** Normalize provider accepted methods for settings UI (Cash, Manual EFT, Peach). */
+/** Normalize provider accepted methods for settings UI (Cash, Manual EFT, online/Paystack). */
 export function normalizeAcceptedPaymentMethods(methods) {
   const out = new Set();
   for (const method of Array.isArray(methods) ? methods : []) {

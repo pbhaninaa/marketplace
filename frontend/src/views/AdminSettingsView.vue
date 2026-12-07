@@ -301,7 +301,7 @@ async function downloadStaffInvoice() {
       <div id="referrals" class="referral-block">
         <h2 class="mt">Referral programme</h2>
         <p class="muted small">
-          Provider users earn this percent of a referred business's first subscription payment (paid via Peach).
+          Provider users earn this percent of a referred business's first subscription payment (paid via Paystack).
           Changes apply to commission earned from now on; earned commission keeps the rate it was earned at.
           <router-link to="/admin/referrals">View referrals</router-link>
         </p>

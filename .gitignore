@@ -28,6 +28,7 @@ logs/
 # OS junk
 .DS_Store
 Thumbs.db
+nul
 
 # Test/coverage outputs
 coverage/
