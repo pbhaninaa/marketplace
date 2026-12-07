@@ -55,6 +55,7 @@ public class CheckoutService {
     private final AppNotificationService appNotificationService;
     private final PeachPaymentService peachPaymentService;
     private final PayFastPaymentService payFastPaymentService;
+    private final PaystackPaymentService paystackPaymentService;
     private final OnlinePaymentGatewayResolver gatewayResolver;
     private final RentalAvailability rentalAvailability;
     private final DeliveryPricing deliveryPricing;
@@ -137,7 +138,7 @@ public class CheckoutService {
                     "PEACH_PAYMENT_METHOD",
                     "Choose Card or Instant EFT.");
         }
-        // The online option goes through the gateway the admin picked (or PayFast, else Peach, on AUTO).
+        // The online option (method PEACH) is Paystack when configured.
         PaymentGateway onlineGateway = chosen == PaymentMethod.PEACH ? gatewayResolver.requireActiveGateway() : null;
 
         // Only this seller's lines; the rest of the cart is left untouched.
@@ -348,7 +349,12 @@ public class CheckoutService {
         String peachCheckoutId = null;
         String peachMerchantRef = null;
         PayFastCheckoutResponse payFastCheckout = null;
-        if (onlineGateway == PaymentGateway.PEACH) {
+        if (onlineGateway == PaymentGateway.PAYSTACK) {
+            var checkout = paystackPaymentService.initiateCartCheckout(createdPayments, peachMethod, guestEmail);
+            peachRedirectUrl = checkout.redirectUrl();
+            peachCheckoutId = checkout.checkoutId();
+            peachMerchantRef = checkout.merchantTransactionId();
+        } else if (onlineGateway == PaymentGateway.PEACH) {
             var checkout = peachPaymentService.initiateCartCheckout(createdPayments, peachMethod);
             peachRedirectUrl = checkout.redirectUrl();
             peachCheckoutId = checkout.checkoutId();
@@ -384,7 +390,7 @@ public class CheckoutService {
         // Other sellers still waiting in the cart (the page moves on to the next one).
         response.put("sellersRemaining", sellersLeft);
         if (peachRedirectUrl != null) {
-            response.put("gateway", PaymentGateway.PEACH.name());
+            response.put("gateway", onlineGateway == null ? PaymentGateway.PEACH.name() : onlineGateway.name());
             response.put("redirectUrl", peachRedirectUrl);
             response.put("peachCheckoutId", peachCheckoutId);
             response.put("peachRef", peachMerchantRef);

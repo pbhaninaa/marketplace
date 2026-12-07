@@ -47,16 +47,16 @@ export function submitPayFastForm(processUrl, fields, doc = document) {
 
 /**
  * Sends the browser to the gateway for an online checkout response:
- * Peach `{ redirectUrl }` or PayFast `{ payfast: { processUrl, fields } }`.
+ * Paystack/Peach `{ redirectUrl }` or legacy PayFast `{ payfast: { processUrl, fields } }`.
  * Returns true when the browser is being sent away.
  */
 export function goToOnlinePayment(data, { doc = document, location = window.location } = {}) {
-  if (data?.payfast?.processUrl) {
-    submitPayFastForm(data.payfast.processUrl, data.payfast.fields, doc);
-    return true;
-  }
   if (data?.redirectUrl) {
     location.assign(data.redirectUrl);
+    return true;
+  }
+  if (data?.payfast?.processUrl) {
+    submitPayFastForm(data.payfast.processUrl, data.payfast.fields, doc);
     return true;
   }
   return false;

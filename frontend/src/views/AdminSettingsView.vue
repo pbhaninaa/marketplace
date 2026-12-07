@@ -44,22 +44,22 @@ const form = ref({
 });
 
 const GATEWAY_OPTIONS = [
-  { value: 'AUTO', label: 'Automatic (PayFast if set up, otherwise Peach)' },
-  { value: 'PAYFAST', label: 'PayFast' },
-  { value: 'PEACH', label: 'Peach Payments' },
+  { value: 'PAYSTACK', label: 'Paystack' },
+  { value: 'AUTO', label: 'Automatic (Paystack)' },
 ];
-const GATEWAY_NAMES = { PAYFAST: 'PayFast', PEACH: 'Peach Payments' };
-const gatewayInfo = ref({ payfastConfigured: false, peachConfigured: false, activeOnlineGateway: null });
+const GATEWAY_NAMES = { PAYSTACK: 'Paystack', PAYFAST: 'PayFast', PEACH: 'Peach Payments' };
+const gatewayInfo = ref({
+  payfastConfigured: false,
+  peachConfigured: false,
+  paystackConfigured: false,
+  activeOnlineGateway: null,
+});
 const activeGatewayText = computed(() =>
   GATEWAY_NAMES[gatewayInfo.value.activeOnlineGateway] || 'none (online payments are off)',
 );
 const gatewayWarning = computed(() => {
-  const g = form.value.onlinePaymentGateway;
-  if (g === 'PAYFAST' && !gatewayInfo.value.payfastConfigured) {
-    return 'PayFast is not set up on the server, so buyers will not see the online option.';
-  }
-  if (g === 'PEACH' && !gatewayInfo.value.peachConfigured) {
-    return 'Peach Payments is not set up on the server, so buyers will not see the online option.';
+  if (!gatewayInfo.value.paystackConfigured) {
+    return 'Paystack is not set up on the server (PAYSTACK_ENABLED and PAYSTACK_SECRET_KEY), so buyers will not see the online option.';
   }
   return '';
 });
@@ -138,6 +138,7 @@ async function load() {
     gatewayInfo.value = {
       payfastConfigured: !!data?.payfastConfigured,
       peachConfigured: !!data?.peachConfigured,
+      paystackConfigured: !!data?.paystackConfigured,
       activeOnlineGateway: data?.activeOnlineGateway || null,
     };
   } catch (e) {
@@ -273,8 +274,7 @@ async function downloadStaffInvoice() {
       <div id="online-payments">
         <h2 class="mt">Online payments</h2>
         <p class="muted small">
-          Buyers and providers see one online option, Card / Instant EFT. Choose which payment gateway handles it.
-          Automatic uses PayFast when it is set up, otherwise Peach Payments.
+          Buyers and providers see one online option, Card / Instant EFT. In-app checkout is Paystack.
         </p>
         <div class="grid grid--2">
           <FormField label="Payment gateway">
@@ -282,8 +282,7 @@ async function downloadStaffInvoice() {
               <option v-for="g in GATEWAY_OPTIONS" :key="g.value" :value="g.value">{{ g.label }}</option>
             </AppSelect>
             <p class="muted small">
-              PayFast: {{ gatewayInfo.payfastConfigured ? 'set up' : 'not set up' }}.
-              Peach Payments: {{ gatewayInfo.peachConfigured ? 'set up' : 'not set up' }}.
+              Paystack: {{ gatewayInfo.paystackConfigured ? 'set up' : 'not set up' }}.
               In use now: <strong>{{ activeGatewayText }}</strong>.
             </p>
             <p v-if="gatewayWarning" class="err-toast">{{ gatewayWarning }}</p>

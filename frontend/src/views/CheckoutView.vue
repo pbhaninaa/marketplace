@@ -77,7 +77,7 @@ const PAYMENT_LABELS = {
   PEACH: ONLINE_PAYMENT_LABEL,
 };
 
-// The online option (method PEACH) goes through whichever gateway the platform uses (PayFast or Peach).
+// The online option (method PEACH) goes through Paystack.
 const peachAvailable = ref(false);
 const onlineGateway = ref('');
 publicPaymentsApi
@@ -310,8 +310,7 @@ async function submitCheckout() {
       longitude: deliveryMode.value === 'DELIVERY' && deliveryPin.value ? String(deliveryPin.value.lng) : null,
     });
 
-    // Online checkout: leave for the secure payment page straight away (Peach redirect or PayFast
-    // form post). The order stays pending until the gateway confirms payment.
+    // Online checkout: leave for the Paystack page. The order stays pending until Paystack confirms.
     if (response.data.redirectUrl || response.data.payfast) {
       await cart.refresh();
       goToOnlinePayment(response.data);

@@ -51,6 +51,7 @@ public class AdminSettingsController {
                 s.getOnlineOrderFeePercent(),
                 gatewayResolver.activeGateway().map(Enum::name).orElse(null),
                 gatewayResolver.isPayFastConfigured(),
-                gatewayResolver.isPeachConfigured());
+                gatewayResolver.isPeachConfigured(),
+                gatewayResolver.isPaystackConfigured());
     }
 }

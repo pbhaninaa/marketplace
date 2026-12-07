@@ -324,7 +324,7 @@ onMounted(load);
             <td>{{ r.providerName }}</td>
             <td>
               <div>{{ r.kind === 'RENTAL' ? 'Rental' : 'Order' }} #{{ r.referenceId }}</div>
-              <div class="muted small">{{ r.verificationCode }} ({{ r.gateway === 'PAYFAST' ? 'PayFast' : 'Peach' }})</div>
+              <div class="muted small">{{ r.verificationCode }} ({{ r.gateway === 'PAYSTACK' ? 'Paystack' : r.gateway === 'PAYFAST' ? 'PayFast' : 'Peach' }})</div>
             </td>
             <td>{{ r.buyerName || 'Not set' }}</td>
             <td class="num">{{ formatRand(r.amount) }}</td>

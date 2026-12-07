@@ -23,5 +23,6 @@ public record PlatformSettingsResponse(
         /** Gateway new online payments go through right now (null: online payments unavailable). */
         String activeOnlineGateway,
         boolean payfastConfigured,
-        boolean peachConfigured) {}
+        boolean peachConfigured,
+        boolean paystackConfigured) {}
 

@@ -54,6 +54,7 @@ describe('payout helpers', () => {
 
   it('names the online option and the gateway page', () => {
     expect(ONLINE_PAYMENT_LABEL).toBe('Card / Instant EFT');
+    expect(gatewayPageName('PAYSTACK')).toBe('Paystack');
     expect(gatewayPageName('PAYFAST')).toBe('PayFast');
     expect(gatewayPageName('PEACH')).toBe('Peach Payments');
     expect(gatewayPageName('')).toBe('payment');

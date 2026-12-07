@@ -3,6 +3,7 @@ package com.agrimarket.api;
 import com.agrimarket.api.dto.PeachStatusResponse;
 import com.agrimarket.service.OnlinePaymentGatewayResolver;
 import com.agrimarket.service.OnlinePaymentService;
+import com.agrimarket.service.PaystackPaymentService;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ public class PublicPaymentsController {
 
     private final OnlinePaymentGatewayResolver gatewayResolver;
     private final OnlinePaymentService onlinePaymentService;
+    private final PaystackPaymentService paystackPaymentService;
 
     /** Whether the online "Card / Instant EFT" option is available, and which gateway serves it. */
     @GetMapping("/online-status")
@@ -33,6 +35,7 @@ public class PublicPaymentsController {
     /** Return-page status for any gateway, keyed by the unguessable payment reference. */
     @GetMapping("/status")
     public PeachStatusResponse status(@RequestParam("ref") String ref) {
+        paystackPaymentService.verifyIfPending(ref);
         return onlinePaymentService.getStatusByRef(ref);
     }
 }

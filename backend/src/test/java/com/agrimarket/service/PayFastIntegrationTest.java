@@ -23,6 +23,7 @@ import com.agrimarket.domain.Listing;
 import com.agrimarket.domain.Order;
 import com.agrimarket.domain.OrderStatus;
 import com.agrimarket.domain.PaymentGateway;
+import com.agrimarket.domain.PaymentMethod;
 import com.agrimarket.domain.PaymentRecord;
 import com.agrimarket.domain.PaymentRecordStatus;
 import com.agrimarket.domain.PeachPaymentMethod;
@@ -103,51 +104,28 @@ class PayFastIntegrationTest extends AbstractIntegrationTest {
     // ---- Checkout ----
 
     @Test
-    void onlineCheckoutReturnsSignedPayFastFormInDocumentedOrder() throws Exception {
-        JsonNode res = checkoutSaleOrder("CARD");
-
-        assertThat(res.path("gateway").asText()).isEqualTo("PAYFAST");
-        assertThat(res.has("redirectUrl")).isFalse();
-        assertThat(res.at("/payfast/processUrl").asText()).isEqualTo("https://sandbox.payfast.co.za/eng/process");
-
-        Map<String, String> fields = fields(res);
-        assertThat(new ArrayList<>(fields.keySet())).containsExactly(
-                "merchant_id", "merchant_key", "return_url", "cancel_url", "notify_url",
-                "name_first", "name_last", "email_address", "m_payment_id", "amount",
-                "item_name", "custom_str1", "payment_method", "signature");
-        String ref = res.path("paymentRef").asText();
-        assertThat(fields.get("m_payment_id")).isEqualTo(ref);
-        assertThat(fields.get("merchant_id")).isEqualTo("10000100");
-        assertThat(fields.get("amount")).isEqualTo("100.00");
-        assertThat(fields.get("name_first")).isEqualTo("Thandi");
-        assertThat(fields.get("name_last")).isEqualTo("Mokoena");
-        assertThat(fields.get("item_name")).isEqualTo("Green Acres order");
-        assertThat(fields.get("custom_str1")).isEqualTo("ORDER");
-        assertThat(fields.get("payment_method")).isEqualTo("cc");
-        assertThat(fields.get("notify_url")).isEqualTo("https://api.test.example/api/public/payfast/notify");
-        assertThat(fields.get("return_url")).endsWith("/payment/return?ref=" + ref);
-        assertThat(fields.get("cancel_url")).endsWith("/payment/return?ref=" + ref + "&cancelled=1");
-
-        Map<String, String> unsigned = new LinkedHashMap<>(fields);
-        String signature = unsigned.remove("signature");
-        assertThat(signature).isEqualTo(PayFastSignatureUtil.checkoutSignature(unsigned, PASSPHRASE));
-
-        List<PaymentRecord> payments = paymentRecordRepository.findAllByGatewayMerchantRef(ref);
-        assertThat(payments).hasSize(1);
-        assertThat(payments.get(0).getGateway()).isEqualTo(PaymentGateway.PAYFAST);
-        assertThat(payments.get(0).getSettlementStatus()).isEqualTo(SettlementStatus.NONE);
-
-        assertThat(fields(checkoutSaleOrder("EFT")).get("payment_method")).isEqualTo("eft");
+    void inAppOnlineCheckoutDoesNotStartPayFast() throws Exception {
+        String session = "pf-" + UUID.randomUUID();
+        mockMvc.perform(post("/api/public/cart/add")
+                        .header("X-Session-Id", session)
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("listingId", hay.getId(), "quantity", 2))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/public/cart/checkout")
+                        .header("X-Session-Id", session)
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(checkoutBody("PEACH", "CARD"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PAYSTACK_NOT_CONFIGURED"));
     }
 
     @Test
-    void onlineStatusReportsPayFastWithoutSecrets() throws Exception {
+    void onlineStatusDoesNotAdvertisePayFast() throws Exception {
         String body = mockMvc.perform(get("/api/public/payments/online-status"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.available").value(true))
-                .andExpect(jsonPath("$.gateway").value("PAYFAST"))
+                .andExpect(jsonPath("$.available").value(false))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(body).doesNotContain("46f0cd694581a").doesNotContain(PASSPHRASE);
+        assertThat(body).doesNotContain("PAYFAST").doesNotContain("46f0cd694581a").doesNotContain(PASSPHRASE);
     }
 
     // ---- ITN ----
@@ -246,8 +224,8 @@ class PayFastIntegrationTest extends AbstractIntegrationTest {
                         .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(add)))
                 .andExpect(status().isOk());
-        JsonNode res = checkout(session, "CARD");
-        String ref = res.path("paymentRef").asText();
+        JsonNode res = checkout(session, "CASH");
+        String ref = attachPayFastToCheckout(res, PeachPaymentMethod.CARD);
         PaymentRecord pr = paymentRecordRepository.findAllByGatewayMerchantRef(ref).get(0);
         String amount = pr.getAmount().setScale(2).toPlainString();
         assertThat(pr.getRentalBooking().getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
@@ -351,30 +329,46 @@ class PayFastIntegrationTest extends AbstractIntegrationTest {
                         .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("listingId", hay.getId(), "quantity", 2))))
                 .andExpect(status().isOk());
-        return checkout(session, method);
+        JsonNode cash = checkout(session, "CASH");
+        PeachPaymentMethod peachMethod =
+                "EFT".equals(method) ? PeachPaymentMethod.EFT : PeachPaymentMethod.CARD;
+        String ref = attachPayFastToCheckout(cash, peachMethod);
+        return objectMapper.createObjectNode().put("paymentRef", ref);
+    }
+
+    private String attachPayFastToCheckout(JsonNode checkout, PeachPaymentMethod method) {
+        List<PaymentRecord> payments = new ArrayList<>();
+        checkout.path("purchaseOrderIds").forEach(id ->
+                paymentRecordRepository.findByOrder_Id(id.asLong()).ifPresent(payments::add));
+        checkout.path("rentalBookingIds").forEach(id ->
+                paymentRecordRepository.findByRentalBooking_Id(id.asLong()).ifPresent(payments::add));
+        payments.forEach(pr -> pr.setMethod(PaymentMethod.PEACH));
+        return payFastPaymentService.initiateCartCheckout(
+                        payments, method, "Thandi Mokoena", "thandi@example.com", "Green Acres")
+                .paymentRef();
     }
 
     private JsonNode checkout(String session, String method) throws Exception {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("guestName", "Thandi Mokoena");
-        body.put("guestEmail", "thandi+" + UUID.randomUUID().toString().substring(0, 6) + "@example.com");
-        body.put("guestPhone", "0820000000");
-        body.put("deliveryOrPickup", "Collect at gate 3");
-        body.put("paymentMethod", "PEACH");
-        body.put("peachPaymentMethod", method);
         String json = mockMvc.perform(post("/api/public/cart/checkout")
                         .header("X-Session-Id", session)
                         .contentType(APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(body)))
+                        .content(objectMapper.writeValueAsString(checkoutBody(method, null))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(json);
     }
 
-    private static Map<String, String> fields(JsonNode res) {
-        Map<String, String> out = new LinkedHashMap<>();
-        res.at("/payfast/fields").fields().forEachRemaining(e -> out.put(e.getKey(), e.getValue().asText()));
-        return out;
+    private static Map<String, Object> checkoutBody(String paymentMethod, String peachPaymentMethod) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("guestName", "Thandi Mokoena");
+        body.put("guestEmail", "thandi+" + UUID.randomUUID().toString().substring(0, 6) + "@example.com");
+        body.put("guestPhone", "0820000000");
+        body.put("deliveryOrPickup", "Collect at gate 3");
+        body.put("paymentMethod", paymentMethod);
+        if (peachPaymentMethod != null) {
+            body.put("peachPaymentMethod", peachPaymentMethod);
+        }
+        return body;
     }
 
     /** ITN in PayFast's field order, with the blank fields a real ITN carries. */

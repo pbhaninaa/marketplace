@@ -10,6 +10,7 @@ import com.agrimarket.api.dto.OnlineCheckoutResponse;
 import com.agrimarket.domain.PaymentGateway;
 import com.agrimarket.service.OnlinePaymentGatewayResolver;
 import com.agrimarket.service.PayFastPaymentService;
+import com.agrimarket.service.PaystackPaymentService;
 import com.agrimarket.service.PeachPaymentService;
 import com.agrimarket.service.SubscriptionQuoteService;
 import com.agrimarket.service.SubscriptionService;
@@ -35,6 +36,7 @@ public class ProviderSubscriptionController {
     private final SubscriptionQuoteService quoteService;
     private final PeachPaymentService peachPaymentService;
     private final PayFastPaymentService payFastPaymentService;
+    private final PaystackPaymentService paystackPaymentService;
     private final OnlinePaymentGatewayResolver gatewayResolver;
 
     @GetMapping("/status")
@@ -97,13 +99,18 @@ public class ProviderSubscriptionController {
         return Map.of("configured", gatewayResolver.isOnlineAvailable());
     }
 
-    /** Starts an online plan payment through the active gateway (Peach redirect or PayFast form). */
+    /** Starts an online plan payment through Paystack. */
     @PostMapping("/online-checkout")
     public OnlineCheckoutResponse onlineCheckout(
             @AuthenticationPrincipal MarketUserPrincipal user,
             @jakarta.validation.Valid @RequestBody PeachSubscriptionCheckoutRequest req) {
         TenantAccess.requireProviderUser(user);
         PaymentGateway gateway = gatewayResolver.requireActiveGateway();
+        if (gateway == PaymentGateway.PAYSTACK) {
+            var paystack = paystackPaymentService.initiateSubscriptionCheckout(
+                    user.getProviderId(), req.intentId(), req.peachPaymentMethod(), user.getUsername());
+            return new OnlineCheckoutResponse(gateway.name(), paystack.merchantTransactionId(), paystack.redirectUrl(), null);
+        }
         if (gateway == PaymentGateway.PAYFAST) {
             var payfast = payFastPaymentService.initiateSubscriptionCheckout(
                     user.getProviderId(), req.intentId(), req.peachPaymentMethod(), user.getUsername());
@@ -119,8 +126,8 @@ public class ProviderSubscriptionController {
             @AuthenticationPrincipal MarketUserPrincipal user,
             @jakarta.validation.Valid @RequestBody PeachSubscriptionCheckoutRequest req) {
         TenantAccess.requireProviderUser(user);
-        return peachPaymentService.initiateSubscriptionCheckout(
-                user.getProviderId(), req.intentId(), req.peachPaymentMethod());
+        return paystackPaymentService.initiateSubscriptionCheckout(
+                user.getProviderId(), req.intentId(), req.peachPaymentMethod(), user.getUsername());
     }
 
     @PostMapping("/proof")

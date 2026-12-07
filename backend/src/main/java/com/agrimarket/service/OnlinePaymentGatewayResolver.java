@@ -2,6 +2,7 @@ package com.agrimarket.service;
 
 import com.agrimarket.api.error.ApiException;
 import com.agrimarket.config.PayFastProperties;
+import com.agrimarket.config.PaystackProperties;
 import com.agrimarket.config.PeachProperties;
 import com.agrimarket.domain.OnlineGatewayPreference;
 import com.agrimarket.domain.PaymentGateway;
@@ -13,12 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * Picks the gateway behind the single online "Card / Instant EFT" option (payment method PEACH),
- * from the admin setting and which gateways are configured. Used by checkout, the cart's accepted
- * methods, provider subscription checkout and the public online-status endpoint.
- *
- * <p>Notifications (webhooks / ITNs) are processed for every configured gateway regardless of this
- * choice, so payments already in flight still complete after the admin switches gateway.
+ * Picks the gateway behind the single online "Card / Instant EFT" option.
+ * New in-app payments go through Paystack when it is configured.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,11 +23,16 @@ public class OnlinePaymentGatewayResolver {
 
     private final PeachProperties peachProperties;
     private final PayFastProperties payFastProperties;
+    private final PaystackProperties paystackProperties;
     private final PlatformSettingsRepository platformSettingsRepository;
 
     /** The gateway new online payments go through, or empty when online payments are unavailable. */
     public Optional<PaymentGateway> activeGateway() {
-        return resolve(preference(), payFastProperties.isConfigured(), peachProperties.isConfigured());
+        return resolve(
+                preference(),
+                paystackProperties.isConfigured(),
+                payFastProperties.isConfigured(),
+                peachProperties.isConfigured());
     }
 
     public boolean isOnlineAvailable() {
@@ -41,7 +43,7 @@ public class OnlinePaymentGatewayResolver {
         return activeGateway()
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.BAD_REQUEST,
-                        "PEACH_NOT_CONFIGURED",
+                        "PAYSTACK_NOT_CONFIGURED",
                         "Online payments are not available right now. Choose Cash or Manual EFT."));
     }
 
@@ -60,19 +62,22 @@ public class OnlinePaymentGatewayResolver {
         return peachProperties.isConfigured();
     }
 
+    public boolean isPaystackConfigured() {
+        return paystackProperties.isConfigured();
+    }
+
     /**
-     * AUTO: PayFast when configured, else Peach when configured. An explicit choice is strict: when
-     * that gateway is not configured there is no online option (never silently use the other account).
+     * In-app online checkout is Paystack only. AUTO / PAYSTACK use Paystack when configured.
+     * Legacy PayFast / Peach admin choices no longer start new checkouts.
      */
     static Optional<PaymentGateway> resolve(
-            OnlineGatewayPreference preference, boolean payFastConfigured, boolean peachConfigured) {
-        OnlineGatewayPreference p = preference == null ? OnlineGatewayPreference.AUTO : preference;
-        return switch (p) {
-            case PAYFAST -> payFastConfigured ? Optional.of(PaymentGateway.PAYFAST) : Optional.empty();
-            case PEACH -> peachConfigured ? Optional.of(PaymentGateway.PEACH) : Optional.empty();
-            case AUTO -> payFastConfigured
-                    ? Optional.of(PaymentGateway.PAYFAST)
-                    : (peachConfigured ? Optional.of(PaymentGateway.PEACH) : Optional.empty());
-        };
+            OnlineGatewayPreference preference,
+            boolean paystackConfigured,
+            boolean payFastConfigured,
+            boolean peachConfigured) {
+        if (paystackConfigured) {
+            return Optional.of(PaymentGateway.PAYSTACK);
+        }
+        return Optional.empty();
     }
 }
