@@ -22,4 +22,6 @@ public class SmsProperties {
     private String messagingServiceSid = "";
     /** Default country code prepended when phone has no + (e.g. +27). */
     private String defaultCountryCode = "+27";
+    /** WhatsApp sender, e.g. whatsapp:+14155238886 ({@code TWILIO_WHATSAPP_FROM}). */
+    private String whatsappFrom = "";
 }

@@ -73,6 +73,11 @@ public class SupportController {
             Long providerId,
             String subject,
             String description,
+            String category,
+            String priority,
+            String contactName,
+            String contactEmail,
+            String contactPhone,
             String status,
             String createdAt) {
         public static SupportTicketResponse from(SupportTicket t) {
@@ -81,6 +86,11 @@ public class SupportController {
                     t.getProvider() == null ? null : t.getProvider().getId(),
                     t.getSubject(),
                     t.getDescription(),
+                    t.getCategory(),
+                    t.getPriority(),
+                    t.getContactName(),
+                    t.getContactEmail(),
+                    t.getContactPhone(),
                     t.getStatus() == null ? null : t.getStatus().name(),
                     t.getCreatedAt() == null ? null : t.getCreatedAt().toString());
         }

@@ -37,6 +37,21 @@ public class SupportTicket {
     @Column(length = 8000)
     private String description;
 
+    @Column(length = 64)
+    private String category = "General";
+
+    @Column(length = 16)
+    private String priority = "MEDIUM";
+
+    @Column(name = "contact_name", length = 120)
+    private String contactName;
+
+    @Column(name = "contact_email", length = 200)
+    private String contactEmail;
+
+    @Column(name = "contact_phone", length = 32)
+    private String contactPhone;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TicketStatus status = TicketStatus.OPEN;

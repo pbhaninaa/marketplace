@@ -35,7 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Unified notification fan-out (Wheel Hub pattern): in-app + email + SMS.
+ * Unified notification fan-out (Wheel Hub pattern): in-app + email + SMS + WhatsApp.
  * <ul>
  *   <li>In-app: always for account holders</li>
  *   <li>Email: clients always; providers when Premium (active PREMIUM plan)</li>
@@ -54,6 +54,7 @@ public class AppNotificationService {
     private final SubscriptionService subscriptionService;
     private final EmailService emailService;
     private final SmsService smsService;
+    private final WhatsAppService whatsAppService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
@@ -154,7 +155,7 @@ public class AppNotificationService {
                         providerEmailLines);
             }
             if (owner.getPhoneNumber() != null && !owner.getPhoneNumber().isBlank()) {
-                smsService.sendSms(owner.getPhoneNumber(), providerTitle + ": " + providerBody);
+                sendPhone(owner.getPhoneNumber(), providerTitle + ": " + providerBody);
             }
         }
 
@@ -201,7 +202,7 @@ public class AppNotificationService {
                                         + nullToEmpty(order.getGuestPhone()) + ")"));
             }
             if (owner.getPhoneNumber() != null && !owner.getPhoneNumber().isBlank()) {
-                smsService.sendSms(owner.getPhoneNumber(), title + ": " + body);
+                sendPhone(owner.getPhoneNumber(), title + ": " + body);
             }
         }
     }
@@ -377,7 +378,7 @@ public class AppNotificationService {
                     body,
                     List.of("Provider: " + provider.getName()));
             if (owner.getPhoneNumber() != null && !owner.getPhoneNumber().isBlank()) {
-                smsService.sendSms(owner.getPhoneNumber(), title + ": " + body);
+                sendPhone(owner.getPhoneNumber(), title + ": " + body);
             }
         }
     }
@@ -459,8 +460,13 @@ public class AppNotificationService {
             }
         }
         if (smsOn && phone != null && !phone.isBlank()) {
-            smsService.sendSms(phone, title + ": " + body);
+            sendPhone(phone, title + ": " + body);
         }
+    }
+
+    private void sendPhone(String phone, String text) {
+        smsService.sendSms(phone, text);
+        whatsAppService.sendMessage(phone, text);
     }
 
     private static final DateTimeFormatter RENTAL_DATE =

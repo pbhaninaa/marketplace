@@ -65,18 +65,24 @@ async function load() {
         <thead>
           <tr>
             <th>Status</th>
-            <th>Subject</th>
+            <th>Title</th>
+            <th>Topic</th>
+            <th>Priority</th>
+            <th>Phone</th>
             <th>Created</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="t in paged" :key="t.id">
             <td><TextWithTooltip class="cell-text" :text="t.status || 'Open'" :max-length="18" /></td>
-            <td><TextWithTooltip class="cell-text" :text="t.subject || 'No subject'" :max-length="26" /></td>
+            <td><TextWithTooltip class="cell-text" :text="t.subject || 'No title'" :max-length="26" /></td>
+            <td><TextWithTooltip class="cell-text" :text="t.category || 'General'" :max-length="18" /></td>
+            <td>{{ t.priority || 'MEDIUM' }}</td>
+            <td>{{ t.contactPhone || '—' }}</td>
             <td class="small muted">{{ formatDateTime(t.createdAt, 'Date not recorded') }}</td>
           </tr>
           <tr v-if="!paged.length">
-            <td colspan="3" class="muted small">No tickets.</td>
+            <td colspan="6" class="muted small">No tickets.</td>
           </tr>
         </tbody>
       </DataTableShell>
